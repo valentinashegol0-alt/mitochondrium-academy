@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Академия Митохондриум</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Pixelify+Sans:wght@400;600&display=swap">
+<style>
+:root{
+  /* Ночная пиксельная сцена сверху, пергаментный свиток с заданием снизу */
+  color-scheme: dark;
+  --night:#15102b;
+  --night-2:#231a47;
+  --parchment:#f3e4bf;
+  --parchment-2:#e2cf9d;
+  --ink:#2a1b3d;
+  --gold:#ffcf4a;
+  --ok:#2f9a5c;
+  --bad:#cf4034;
+  --line:#000;
+  --display:"Press Start 2P","Courier New",monospace;
+  --body:"Pixelify Sans","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--parchment)}
+body{font-family:var(--body);font-size:20px;line-height:1.35;padding:16px}
+.wrap{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-size:16px;line-height:1.5;margin:0;color:var(--gold);text-wrap:balance}
+h2{font-family:var(--display);font-size:15px;line-height:1.6;margin:0;text-wrap:balance}
+p{margin:0}
+.px{box-shadow:0 -4px 0 0 var(--line),0 4px 0 0 var(--line),-4px 0 0 0 var(--line),4px 0 0 0 var(--line)}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges;background:#0f0b26}
+.scene{margin:4px}
+.road{font-size:16px;color:#b9a9e6;text-align:right;margin-top:8px}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin:4px}
+.team{background:var(--night-2);padding:10px 12px;display:flex;flex-direction:column;gap:4px;border-left:10px solid var(--c)}
+.team.active{background:#3a2a75;outline:4px solid var(--gold);outline-offset:4px}
+.team .n{font-weight:600;overflow-wrap:anywhere}
+.team .s{font-family:var(--display);font-size:14px;color:var(--gold)}
+.team .p{font-size:16px;color:#b9a9e6}
+.panel{background:var(--parchment);color:var(--ink);padding:22px;margin:4px;display:flex;flex-direction:column;gap:16px;min-height:260px}
+.panel .tag{font-family:var(--display);font-size:10px;line-height:1.6;color:#7a4b1e}
+.panel .q{font-size:26px;font-weight:600;line-height:1.25;max-width:34em}
+.panel .note{font-size:18px;max-width:40em}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+button{font-family:var(--body);font-size:20px;font-weight:600;color:var(--ink);background:var(--parchment-2);border:0;padding:12px 16px;cursor:pointer;text-align:left;margin:4px;
+  box-shadow:0 -4px 0 0 var(--line),0 4px 0 0 var(--line),-4px 0 0 0 var(--line),4px 0 0 0 var(--line),inset -4px -4px 0 0 rgba(0,0,0,.18)}
+button:hover:not(:disabled){background:#fff3cf}
+button:active:not(:disabled){transform:translateY(2px)}
+button:focus-visible{outline:4px solid #7b4bd6;outline-offset:6px}
+button:disabled{cursor:default;opacity:.75}
+button.main{background:var(--gold);font-family:var(--display);font-size:12px;line-height:1.5;padding:14px 18px}
+button.main:hover:not(:disabled){background:#ffe08a}
+button.ghost{background:var(--night-2);color:var(--parchment);font-size:16px;padding:8px 12px}
+button.ghost:hover:not(:disabled){background:#3a2a75}
+button.on{background:#b98cff}
+button.right{background:var(--ok);color:#fff;opacity:1}
+button.wrong{background:var(--bad);color:#fff;opacity:1}
+button.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.timer{height:14px;background:#b9a57a;margin:4px}
+.timer i{display:block;height:100%;background:#7b4bd6;width:100%}
+.verdict{font-family:var(--display);font-size:13px;line-height:1.6}
+.verdict.ok{color:var(--ok)} .verdict.no{color:var(--bad)}
+.chain{display:flex;flex-direction:column;gap:8px;counter-reset:st}
+.chain div{background:#fff3cf;padding:8px 12px;border-left:8px solid var(--ok)}
+.chain div::before{counter-increment:st;content:counter(st) ". ";font-weight:600}
+.setup{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.setup label{display:flex;flex-direction:column;gap:6px;font-size:16px}
+input[type=text]{font-family:var(--body);font-size:20px;padding:8px 10px;border:4px solid var(--ink);background:#fff8e2;color:var(--ink);width:100%;border-left:12px solid var(--c)}
+ul{margin:0;padding-left:22px;max-width:40em} li{margin:4px 0}
+.rank{display:flex;flex-direction:column;gap:10px}
+.rank div{display:flex;justify-content:space-between;gap:16px;background:#fff3cf;padding:10px 14px;border-left:10px solid var(--c);font-weight:600}
+.rank span:last-child{font-family:var(--display);font-size:12px;white-space:nowrap}
+@media (max-width:520px){body{font-size:18px}.panel{padding:16px}.panel .q{font-size:21px}h1{font-size:13px}}
+@media (prefers-reduced-motion:reduce){button.shake{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Академия Митохондриум: турнир энергии</h1>
+    <button class="ghost" id="snd" type="button">Звук: вкл</button>
+  </header>
+  <div>
+    <div class="scene px"><canvas id="cv" width="320" height="120" aria-label="Пиксельная сцена: волшебники команд идут по дороге к замку с кристаллом АТФ"></canvas></div>
+    <p class="road">Дорога к кристаллу: 38 АТФ, как при полном окислении одной молекулы глюкозы</p>
+  </div>
+  <div class="teams" id="teams"></div>
+  <main class="panel px" id="panel"></main>
+</div>
+<script>
+"use strict";
+/* ---------- данные ---------- */
+var TEAM_DEF=[
+  {name:"Фениксы",color:"#e8663f",dark:"#8e2f1a"},
+  {name:"Совы",color:"#3fb9c9",dark:"#1c6470"},
+  {name:"Лисы",color:"#f2b33a",dark:"#96621a"},
+  {name:"Драконы",color:"#b07cf0",dark:"#5b2f9e"}
+];
+var CHAPTERS=[
+  {title:"Глава 1. Зал кристалла АТФ",reward:2,
+   text:"Прежде чем добывать энергию, маг должен знать, как устроен её кристалл. Вопросы о строении и синтезе АТФ. Верный ответ приносит 2 АТФ."},
+  {title:"Глава 2. Подземелье Цитоплазмы",reward:2,
+   text:"Здесь нет кислорода. Глюкозу расщепляют без него: гликолиз и брожение. Верный ответ приносит 2 АТФ, столько же, сколько даёт сам гликолиз."},
+  {title:"Глава 3. Башня Митохондрии",reward:6,
+   text:"В башне есть кислород, и энергии здесь добывают гораздо больше. Цикл Кребса, цепь переноса электронов, АТФ-синтаза. Верный ответ приносит 6 АТФ."},
+  {title:"Финал. Великое зелье",reward:12,
+   text:"Каждая команда варит зелье: расставляет шаги процесса по порядку. Без ошибок это 12 АТФ, каждая ошибка отнимает 3. После третьей ошибки котёл гаснет."}
+];
+/* первый вариант ответа верный; перед показом варианты перемешиваются */
+var QUESTIONS=[
+ [
+  {q:"Из каких частей состоит молекула АТФ?",a:["Аденин, рибоза и три остатка фосфорной кислоты","Аденин, дезоксирибоза и один остаток фосфорной кислоты","Гуанин, рибоза и два остатка фосфорной кислоты","Глицерин и три жирные кислоты"],e:"АТФ — аденозинтрифосфат: азотистое основание аденин, сахар рибоза и три фосфатные группы."},
+  {q:"Сколько макроэргических связей в молекуле АТФ?",a:["Две","Одна","Три","Четыре"],e:"Богаты энергией две связи между остатками фосфорной кислоты."},
+  {q:"Что происходит, когда от АТФ отщепляется один остаток фосфорной кислоты?",a:["Образуется АДФ и выделяется энергия","Образуется АМФ и поглощается энергия","Образуется глюкоза","Образуется АДФ и поглощается энергия"],e:"АТФ + H₂O → АДФ + Ф + энергия. Эту энергию клетка тратит на работу."},
+  {q:"Как называется присоединение фосфата к АДФ с образованием АТФ?",a:["Фосфорилирование","Гидролиз","Транскрипция","Брожение"],e:"АДФ + Ф + энергия → АТФ. Это реакция фосфорилирования."},
+  {q:"Какой углевод входит в состав АТФ?",a:["Рибоза","Дезоксирибоза","Глюкоза","Фруктоза"],e:"В АТФ, как и в нуклеотидах РНК, содержится рибоза."},
+  {q:"В каких органоидах животной клетки образуется больше всего АТФ?",a:["В митохондриях","В рибосомах","В лизосомах","В аппарате Гольджи"],e:"Митохондрии называют энергетическими станциями клетки."},
+  {q:"К какому классу веществ по строению относится АТФ?",a:["Нуклеотиды","Белки","Липиды","Полисахариды"],e:"АТФ — нуклеотид: азотистое основание, пятиуглеродный сахар и фосфатные группы."},
+  {q:"Какой фермент синтезирует АТФ на внутренней мембране митохондрий?",a:["АТФ-синтаза","ДНК-полимераза","Амилаза","Каталаза"],e:"АТФ-синтаза встроена в кристы и работает за счёт потока протонов."}
+ ],
+ [
+  {q:"Где в клетке проходит гликолиз?",a:["В цитоплазме","В матриксе митохондрий","На кристах митохондрий","В ядре"],e:"Ферменты гликолиза растворены в цитоплазме."},
+  {q:"Каков чистый выход АТФ при гликолизе одной молекулы глюкозы?",a:["2 молекулы","4 молекулы","36 молекул","38 молекул"],e:"Образуется 4 АТФ, но 2 АТФ тратятся в начале, чистый выход равен 2."},
+  {q:"Что образуется из одной молекулы глюкозы в результате гликолиза?",a:["Две молекулы пировиноградной кислоты (ПВК)","Шесть молекул CO₂","Одна молекула ацетил-КоА","Две молекулы этилового спирта"],e:"C₆H₁₂O₆ расщепляется на две трёхуглеродные молекулы ПВК."},
+  {q:"Нужен ли кислород для гликолиза?",a:["Нет, это бескислородный этап","Да, без кислорода он не идёт","Только в клетках мышц","Только у растений"],e:"Гликолиз идёт одинаково и при наличии кислорода, и без него."},
+  {q:"Какое вещество принимает атомы водорода при гликолизе?",a:["НАД⁺ (превращается в НАД·Н)","Кислород","АДФ","Вода"],e:"Переносчик НАД⁺ восстанавливается до НАД·Н."},
+  {q:"Во что превращается ПВК в мышцах человека при нехватке кислорода?",a:["В молочную кислоту","В этиловый спирт и CO₂","В крахмал","В ацетил-КоА"],e:"Это молочнокислое брожение. Молочная кислота накапливается в мышцах при тяжёлой работе."},
+  {q:"Что образуют дрожжи из глюкозы без кислорода?",a:["Этиловый спирт и CO₂","Молочную кислоту","CO₂ и воду","Уксусную кислоту и кислород"],e:"Это спиртовое брожение. Пузырьки CO₂ поднимают тесто."},
+  {q:"Почему брожение даёт клетке мало энергии?",a:["Глюкоза окисляется не полностью, много энергии остаётся в продуктах","На него тратится весь кислород клетки","АТФ при брожении не образуется совсем","Оно идёт только в митохондриях"],e:"В молочной кислоте и спирте остаётся большая часть энергии глюкозы. Выход всего 2 АТФ."}
+ ],
+ [
+  {q:"Где проходит цикл Кребса?",a:["В матриксе митохондрий","В цитоплазме","На наружной мембране митохондрий","В ядре"],e:"Ферменты цикла Кребса находятся в матриксе, внутреннем содержимом митохондрии."},
+  {q:"Где расположена цепь переноса электронов?",a:["На внутренней мембране митохондрий (кристах)","В матриксе митохондрий","В цитоплазме","На рибосомах"],e:"Белки-переносчики встроены в кристы, складки внутренней мембраны."},
+  {q:"Какое вещество принимает электроны в конце дыхательной цепи?",a:["Кислород, при этом образуется вода","Углекислый газ","НАД⁺","Глюкоза"],e:"O₂ — конечный акцептор электронов. Поэтому этап называют кислородным."},
+  {q:"Сколько АТФ даёт кислородный этап на одну молекулу глюкозы (по школьному учебнику)?",a:["36","2","4","12"],e:"Кислородный этап даёт 36 АТФ, в 18 раз больше гликолиза."},
+  {q:"Сколько АТФ образуется при полном окислении одной молекулы глюкозы (по школьному учебнику)?",a:["38","36","2","18"],e:"2 АТФ гликолиза + 36 АТФ кислородного этапа = 38. По современным оценкам реальный выход ближе к 30–32."},
+  {q:"Во что превращается ПВК перед входом в цикл Кребса?",a:["В ацетил-КоА","В молочную кислоту","В глюкозу","В этиловый спирт"],e:"От ПВК отщепляется CO₂, остаток соединяется с коферментом А."},
+  {q:"Что накапливается в межмембранном пространстве и вращает АТФ-синтазу?",a:["Протоны H⁺","Молекулы O₂","Молекулы глюкозы","Молекулы CO₂"],e:"Цепь переноса электронов перекачивает H⁺. Возвращаясь через АТФ-синтазу, они дают энергию для синтеза АТФ."},
+  {q:"Каковы конечные продукты полного окисления глюкозы?",a:["CO₂ и H₂O","Молочная кислота","Этиловый спирт и CO₂","ПВК и O₂"],e:"C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + энергия (38 АТФ)."}
+ ]
+];
+var FINALS=[
+  {t:"Расставьте этапы распада глюкозы в клетке по порядку.",s:["Гликолиз в цитоплазме","ПВК поступает в митохондрию","Образование ацетил-КоА","Цикл Кребса в матриксе","Цепь переноса электронов на кристах"]},
+  {t:"Проследите путь атомов углерода от пищи до выдоха.",s:["Крахмал","Глюкоза","Пировиноградная кислота","Ацетил-КоА","Углекислый газ"]},
+  {t:"Расставьте события синтеза АТФ на кристах по порядку.",s:["НАД·Н отдаёт электроны в цепь переноса","Электроны движутся по белкам-переносчикам","Протоны перекачиваются в межмембранное пространство","Протоны возвращаются через АТФ-синтазу","АДФ и фосфат соединяются в АТФ"]},
+  {t:"Мышца работает без кислорода. Расставьте события по порядку.",s:["Глюкоза поступает в цитоплазму","На активацию глюкозы тратятся 2 АТФ","Глюкоза расщепляется на две трёхуглеродные молекулы","Образуются 2 ПВК и НАД·Н","ПВК восстанавливается до молочной кислоты"]}
+];
+
+/* ---------- состояние ---------- */
+var S={teams:[],turns:[],idx:0,shown:-1,pools:[],finals:[],active:-1,timerOn:true,sound:true};
+var panel=document.getElementById("panel"),teamsEl=document.getElementById("teams");
+var tick=null;
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function $(id){return document.getElementById(id);}
+
+/* ---------- звук ---------- */
+var AC=null;
+function beep(freqs,dur){
+  if(!S.sound)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach(function(f,i){
+      var o=AC.createOscillator(),g=AC.createGain();
+      o.type="square";o.frequency.value=f;g.gain.value=0.05;
+      o.connect(g);g.connect(AC.destination);
+      var t=AC.currentTime+i*dur;o.start(t);o.stop(t+dur);
+    });
+  }catch(e){}
+}
+$("snd").addEventListener("click",function(){S.sound=!S.sound;this.textContent="Звук: "+(S.sound?"вкл":"выкл");});
+
+/* ---------- табло ---------- */
+function drawTeams(){
+  teamsEl.innerHTML=S.teams.map(function(t,i){
+    return '<div class="team px'+(i===S.active?" active":"")+'" style="--c:'+t.color+'"><span class="n">'+esc(t.name)+'</span><span class="s">'+t.score+' АТФ</span><span class="p">'+(t.potion?"Зелье удвоения: есть":"Зелье удвоения: выпито")+'</span></div>';
+  }).join("");
+}
+
+/* ---------- экраны ---------- */
+function setup(){
+  S.active=-1;S.teams=[];drawTeams();
+  var n=3;
+  function render(){
+    var h='<span class="tag">Подготовка к турниру</span><h2>Соберите команды</h2>'+
+    '<ul class="note"><li>Команды отвечают по очереди. Три главы по два вопроса на команду, затем финал.</li>'+
+    '<li>У каждой команды одно зелье удвоения. Его выпивают до того, как откроют свиток с вопросом.</li>'+
+    '<li>Идеальная игра приносит ровно 38 АТФ.</li></ul>'+
+    '<div class="row"><span>Команд:</span>';
+    [2,3,4].forEach(function(k){h+='<button type="button" data-n="'+k+'" class="'+(k===n?"on":"")+'">'+k+'</button>';});
+    h+='<button type="button" id="tm" class="'+(S.timerOn?"on":"")+'">Таймер 40 с: '+(S.timerOn?"вкл":"выкл")+'</button></div><div class="setup">';
+    for(var i=0;i<n;i++)h+='<label style="--c:'+TEAM_DEF[i].color+'">Команда '+(i+1)+'<input type="text" id="tn'+i+'" maxlength="18" value="'+esc(names[i])+'"></label>';
+    h+='</div><div><button type="button" class="main" id="go">Начать турнир</button></div>';
+    panel.innerHTML=h;
+    panel.querySelectorAll("[data-n]").forEach(function(b){b.addEventListener("click",function(){keep();n=+b.dataset.n;render();});});
+    $("tm").addEventListener("click",function(){keep();S.timerOn=!S.timerOn;render();});
+    $("go").addEventListener("click",function(){keep();start(n);});
+  }
+  var names=TEAM_DEF.map(function(t){return t.name;});
+  function keep(){for(var i=0;i<4;i++){var el=$("tn"+i);if(el)names[i]=el.value.trim()||TEAM_DEF[i].name;}}
+  function start(k){
+    S.teams=[];
+    for(var i=0;i<k;i++)S.teams.push({name:names[i],color:TEAM_DEF[i].color,dark:TEAM_DEF[i].dark,score:0,shown:0,potion:true});
+    S.turns=[];
+    for(var c=0;c<3;c++)for(var r=0;r<2;r++)for(var t=0;t<k;t++)S.turns.push({ch:c,t:t});
+    for(var f=0;f<k;f++)S.turns.push({ch:3,t:f});
+    S.pools=QUESTIONS.map(function(p){return shuffle(p);});
+    S.finals=shuffle(FINALS);
+    S.idx=0;S.shown=-1;beep([523,659,784],0.09);next();
+  }
+  render();
+}
+
+function next(){
+  if(S.idx>=S.turns.length){results();return;}
+  var tr=S.turns[S.idx];
+  if(tr.ch!==S.shown){
+    S.shown=tr.ch;S.active=-1;drawTeams();
+    var c=CHAPTERS[tr.ch];
+    panel.innerHTML='<span class="tag">Новая глава</span><h2>'+c.title+'</h2><p class="note">'+c.text+'</p><div><button type="button" class="main" id="go">Войти</button></div>';
+    $("go").addEventListener("click",turn);$("go").focus();
+    return;
+  }
+  turn();
+}
+
+function turn(){
+  var tr=S.turns[S.idx],team=S.teams[tr.t],c=CHAPTERS[tr.ch],dbl=false;
+  S.active=tr.t;drawTeams();
+  if(tr.ch===3){
+    panel.innerHTML='<span class="tag">'+c.title+'</span><h2>К котлу подходят: '+esc(team.name)+'</h2><p class="note">Нажимайте шаги в правильном порядке, от первого к последнему. Посоветуйтесь, прежде чем нажать.</p><div><button type="button" class="main" id="go">Начать варить</button></div>';
+    $("go").addEventListener("click",function(){finalTask(team);});$("go").focus();
+    return;
+  }
+  function render(){
+    panel.innerHTML='<span class="tag">'+c.title+'</span><h2>Ходят: '+esc(team.name)+'</h2><p class="note">Верный ответ: '+(dbl?c.reward*2:c.reward)+' АТФ.'+(dbl?" Зелье выпито, награда удвоена.":"")+'</p><div class="row"><button type="button" class="main" id="go">Открыть свиток</button>'+
+    (team.potion&&!dbl?'<button type="button" id="pot">Выпить зелье удвоения</button>':'')+'</div>';
+    $("go").addEventListener("click",function(){question(team,tr.ch,dbl);});
+    if($("pot"))$("pot").addEventListener("click",function(){dbl=true;team.potion=false;drawTeams();beep([392,523],0.08);render();});
+    $("go").focus();
+  }
+  render();
+}
+
+function question(team,ch,dbl){
+  var q=S.pools[ch].pop(),c=CHAPTERS[ch],opts=shuffle(q.a),done=false;
+  var h='<span class="tag">'+c.title+' · отвечают: '+esc(team.name)+'</span><p class="q">'+q.q+'</p>';
+  if(S.timerOn)h+='<div class="timer px"><i id="bar"></i></div>';
+  h+='<div class="opts">'+opts.map(function(o,i){return '<button type="button" data-i="'+i+'">'+o+'</button>';}).join("")+'</div><div id="after"></div>';
+  panel.innerHTML=h;
+  var btns=panel.querySelectorAll("[data-i]");
+  function finish(pick){
+    if(done)return;done=true;clearInterval(tick);
+    var ok=pick>=0&&opts[pick]===q.a[0],pts=ok?c.reward*(dbl?2:1):0;
+    btns.forEach(function(b,i){b.disabled=true;if(opts[i]===q.a[0])b.classList.add("right");else if(i===pick)b.classList.add("wrong");});
+    if(ok){team.score+=pts;burst(team);beep([659,784,1047],0.08);}else beep([196,147],0.16);
+    drawTeams();
+    $("after").innerHTML='<p class="verdict '+(ok?"ok":"no")+'">'+(ok?"Верно! +"+pts+" АТФ":(pick<0?"Время вышло":"Заклинание не сработало"))+'</p><p class="note">'+q.e+'</p><div><button type="button" class="main" id="nx">Дальше</button></div>';
+    $("nx").addEventListener("click",function(){S.idx++;next();});$("nx").focus();
+  }
+  btns.forEach(function(b){b.addEventListener("click",function(){finish(+b.dataset.i);});});
+  if(S.timerOn){
+    var total=40,left=total;
+    tick=setInterval(function(){left-=0.25;var bar=$("bar");if(bar)bar.style.width=Math.max(0,left/total*100)+"%";if(left<=0)finish(-1);},250);
+  }
+}
+
+function finalTask(team){
+  var task=S.finals.pop(),items=shuffle(task.s),placed=0,mist=0,c=CHAPTERS[3];
+  panel.innerHTML='<span class="tag">'+c.title+' · варят: '+esc(team.name)+'</span><p class="q">'+task.t+'</p><p class="note" id="st"></p><div class="chain" id="chain"></div><div class="opts" id="pool">'+
+    items.map(function(s,i){return '<button type="button" data-i="'+i+'">'+s+'</button>';}).join("")+'</div><div id="after"></div>';
+  function status(){$("st").textContent="Ошибок: "+mist+" из 3. Сейчас в котле "+Math.max(0,12-3*mist)+" АТФ.";}
+  status();
+  function end(win){
+    var pts=win?Math.max(0,12-3*mist):Math.min(placed,3);
+    panel.querySelectorAll("#pool button").forEach(function(b){b.disabled=true;});
+    if(!win){$("chain").innerHTML=task.s.map(function(s){return "<div>"+s+"</div>";}).join("");$("pool").innerHTML="";}
+    team.score+=pts;if(pts>0)burst(team);
+    if(win)beep([523,659,784,1047],0.09);else beep([196,147],0.16);
+    drawTeams();
+    $("st").textContent="";
+    $("after").innerHTML='<p class="verdict '+(win?"ok":"no")+'">'+(win?"Зелье готово! +"+pts+" АТФ":"Котёл погас. Верный порядок показан выше. +"+pts+" АТФ")+'</p><div><button type="button" class="main" id="nx">Дальше</button></div>';
+    $("nx").addEventListener("click",function(){S.idx++;next();});$("nx").focus();
+  }
+  panel.querySelectorAll("#pool button").forEach(function(b){
+    b.addEventListener("click",function(){
+      var s=items[+b.dataset.i];
+      if(s===task.s[placed]){
+        placed++;b.remove();
+        var d=document.createElement("div");d.textContent=s;$("chain").appendChild(d);
+        beep([660],0.06);
+        if(placed===task.s.length)end(true);
+      }else{
+        mist++;status();beep([160],0.12);
+        b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");
+        if(mist>=3)end(false);
+      }
+    });
+  });
+}
+
+function results(){
+  S.active=-1;drawTeams();
+  var r=S.teams.slice().sort(function(a,b){return b.score-a.score;}),top=r[0].score;
+  var win=r.filter(function(t){return t.score===top;}).map(function(t){return esc(t.name);});
+  var h='<span class="tag">Турнир окончен</span><h2>'+(win.length>1?"Ничья: "+win.join(" и "):"Кубок энергии получают "+win[0])+'</h2>';
+  if(top>=38)h+='<p class="note">38 АТФ! Полное окисление глюкозы, ни одной потерянной молекулы.</p>';
+  h+='<div class="rank">'+r.map(function(t){return '<div style="--c:'+t.color+'"><span>'+esc(t.name)+'</span><span>'+t.score+' АТФ</span></div>';}).join("")+'</div>'+
+  '<p class="note">Запомните счёт самой клетки: гликолиз даёт 2 АТФ, кислородный этап 36 АТФ, вместе 38.</p><div><button type="button" class="main" id="go">Сыграть ещё раз</button></div>';
+  panel.innerHTML=h;beep([523,659,784,1047,1319],0.1);
+  S.teams.forEach(burst);
+  $("go").addEventListener("click",setup);
+}
+
+/* ---------- пиксельная сцена ---------- */
+var cv=$("cv"),ctx=cv.getContext("2d"),W=320,H=120,frame=0,parts=[];
+var still=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var stars=[];for(var i=0;i<46;i++)stars.push([Math.floor(Math.random()*W),Math.floor(Math.random()*70),Math.floor(Math.random()*90)]);
+var SPR=["...H....","..HHH...","..HHH...",".HHHHH..","..SSS...","..DSD...",".RRRRR.W",".RRRRRSW",".RRRRR..",".RRRRR..","..B.B..."];
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x|0,y|0,w,h);}
+function teamX(t){return 4+S.teams.indexOf(t)*10+Math.min(t.shown,38)/38*206;}
+function burst(t){var i=S.teams.indexOf(t);for(var k=0;k<14;k++)parts.push({t:t,i:i,dx:Math.random()*10-1,dy:Math.random()*6,life:30+Math.random()*30});}
+function roof(cx,top,half,c){for(var r=0;r<=half;r++)R(cx-r,top+r*2,r*2+1,2,c);}
+function draw(){
+  frame++;
+  R(0,0,W,40,"#0f0b26");R(0,40,W,30,"#1a1440");R(0,70,W,30,"#2a1d5a");
+  stars.forEach(function(s){if(still||((frame+s[2])%90)>12)R(s[0],s[1],1,1,"#e9e2ff");});
+  R(38,12,10,14,"#f6edc4");R(36,14,14,10,"#f6edc4");R(40,15,3,3,"#d9cf9c");R(44,20,2,2,"#d9cf9c");
+  /* дальние холмы */
+  for(var x=0;x<W;x+=4){var hh=8+Math.round(5*Math.sin(x/23)+3*Math.sin(x/9));R(x,98-hh,4,hh,"#1c1640");}
+  /* замок */
+  var st="#4a4170",sd="#342c55";
+  R(258,58,54,40,st);R(258,58,54,3,sd);
+  for(var m=258;m<312;m+=6)R(m,54,3,4,st);
+  R(250,44,12,54,sd);roof(256,30,7,"#6b3fa0");
+  R(306,48,12,50,sd);roof(312,34,7,"#6b3fa0");
+  R(278,30,14,68,st);roof(285,12,8,"#6b3fa0");
+  var wl=(still||frame%50<40)?"#ffcf4a":"#e0a52e";
+  R(254,56,3,5,wl);R(310,60,3,5,wl);R(283,42,4,6,wl);R(266,70,3,5,wl);R(300,72,3,5,wl);R(283,60,4,6,"#ffcf4a");
+  R(280,84,10,14,"#1a1230");R(282,82,6,2,"#1a1230");
+  /* кристалл АТФ */
+  var gy=still?0:((frame>>4)&1);
+  R(283,2+gy,5,8,"#7ff5e4");R(284,1+gy,3,10,"#c8fff6");R(285,3+gy,1,5,"#fff");
+  if(!still&&frame%40<20){R(280,5,1,1,"#c8fff6");R(291,7,1,1,"#c8fff6");}
+  /* земля и дорога */
+  R(0,98,W,22,"#1d3b2a");R(0,101,268,17,"#6d5a3c");R(0,101,268,1,"#8a7450");
+  for(var k=1;k<=3;k++){var mx=8+k*10/38*206+4;R(mx,97,1,5,"#c9b88a");R(mx+1,97,3,2,"#ffcf4a");}
+  /* волшебники */
+  S.teams.forEach(function(t,i){
+    if(t.shown<t.score)t.shown=Math.min(t.score,t.shown+(still?99:0.08));
+    var x=Math.round(teamX(t)),y=92+i*4,walk=t.shown<t.score;
+    if(!still&&(i===S.active||walk)&&((frame>>3)&1))y-=1;
+    R(x+1,y+11,6,1,"rgba(0,0,0,.35)");
+    for(var r=0;r<SPR.length;r++)for(var c=0;c<8;c++){
+      var ch=SPR[r][c];if(ch===".")continue;
+      R(x+c,y+r,1,1,ch==="H"?t.dark:ch==="R"?t.color:ch==="S"?"#f2c9a0":ch==="D"?"#2a1b3d":ch==="W"?(i===S.active&&r===6&&frame%20<10?"#fff":"#ffe27a"):"#3a2a1a");
+    }
+  });
+  /* искры */
+  parts=parts.filter(function(p){return p.life>0;});
+  parts.forEach(function(p){p.life--;p.dy+=0.35;var x=teamX(p.t)+p.dx,y=92+p.i*4-p.dy;R(x,y,1,1,p.life%6<3?"#ffcf4a":"#fff");});
+  requestAnimationFrame(draw);
+}
+setup();draw();
+</script>
+</body>
+</html>
